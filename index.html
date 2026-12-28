@@ -5,433 +5,243 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>JORDAN // MARK III HUD</title>
+  <title>JORDAN // MK-III</title>
   <style>
     :root {
-      --bg: #02060d;
-      --panel-bg: rgba(5, 16, 30, 0.88);
-      --cyan: #00f3ff;
-      --cyan-soft: rgba(0, 243, 255, 0.22);
-      --cyan-glow: 0 0 16px rgba(0, 243, 255, 0.45);
-      --gold: #ffbe3b;
-      --gold-soft: rgba(255, 190, 59, 0.25);
-      --red: #ff3b5c;
+      --bg: #030a10;
+      --panel: rgba(8, 22, 34, 0.88);
+      --border: rgba(0, 240, 255, 0.32);
+      --cyan: #00f0ff;
+      --gold: #ffb800;
       --green: #00ff9d;
-      --text: #e6fbff;
-      --muted: #6f9cb3;
+      --red: #ff3b5c;
+      --text: #e2f6ff;
+      --muted: #6ba1b8;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "SF Mono", Menlo, Monaco, -apple-system, monospace; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 50% 12%, rgba(0, 243, 255, 0.14) 0%, transparent 55%),
-        linear-gradient(rgba(0, 243, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 243, 255, 0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 24px 24px, 24px 24px;
+      background: radial-gradient(circle at 50% 0%, #072233 0%, var(--bg) 65%);
       color: var(--text);
+      font-family: 'SF Mono', Menlo, Monaco, Consolas, monospace;
       min-height: 100vh;
-      padding: calc(env(safe-area-inset-top, 44px) + 10px) 12px 40px;
-      display: flex;
-      flex-direction: column;
-      gap: 13px;
-      overflow-x: hidden;
+      padding: 12px 12px 96px;
     }
-    /* Chamfered Stark Armor Panels */
+    .hud-wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
     .armor-panel {
-      position: relative;
-      background: var(--panel-bg);
-      border: 1px solid var(--cyan-soft);
-      clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
-      padding: 13px;
-      box-shadow: inset 0 0 24px rgba(0, 243, 255, 0.07);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.08), inset 0 0 12px rgba(0, 240, 255, 0.04);
     }
-    .armor-panel::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-top: 1px solid rgba(0, 243, 255, 0.55);
-      border-bottom: 1px solid rgba(255, 190, 59, 0.35);
-      pointer-events: none;
-    }
-    /* Top Telemetry Strip */
-    .telemetry-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 10px;
-      letter-spacing: 1.6px;
-      color: var(--gold);
-      border-bottom: 1px solid var(--cyan-soft);
-      padding-bottom: 7px;
-      margin-bottom: 10px;
-      text-transform: uppercase;
-    }
-    .telemetry-bar span.live-dot {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 8px var(--green);
-      margin-right: 5px;
-      animation: pulse 1.4s infinite;
-    }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-    @keyframes spinCW { 100% { transform: rotate(360deg); } }
-    @keyframes spinCCW { 100% { transform: rotate(-360deg); } }
-
-    /* Centerpiece Arc Reactor + Clock Header */
-    .core-header {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 8px;
-    }
-    #clock { font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: 0.5px; }
-    #date { font-size: 10px; color: var(--muted); margin-top: 2px; }
-    .weather-col { text-align: right; }
-    #temp { font-size: 21px; font-weight: 800; color: var(--cyan); text-shadow: var(--cyan-glow); }
-    #weather-desc { font-size: 10px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.8px; }
-
-    /* Animated Arc Reactor */
-    .reactor-wrap {
-      position: relative;
-      width: 74px;
-      height: 74px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .ring-outer {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
+    .top-bar { display: flex; justify-content: space-between; font-size: 11px; color: var(--cyan); letter-spacing: 0.8px; margin-bottom: 10px; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); margin-right: 5px; }
+    .hero-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .clock-box .time { font-size: 22px; font-weight: 700; color: #fff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5); }
+    .clock-box .date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .reactor {
+      width: 74px; height: 74px; border-radius: 50%;
       border: 2px dashed var(--cyan);
-      box-shadow: 0 0 14px rgba(0, 243, 255, 0.4);
-      animation: spinCW 14s linear infinite;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; cursor: pointer;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+      animation: spin 16s linear infinite;
     }
-    .ring-mid {
-      position: absolute;
-      inset: 9px;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      border-top-color: var(--gold);
-      border-bottom-color: var(--gold);
-      animation: spinCCW 6s linear infinite;
+    .reactor-inner {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: radial-gradient(circle, #80faff 0%, #00b8d4 65%, #004d61 100%);
+      color: #021018; font-size: 10px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      animation: spinReverse 16s linear infinite;
     }
-    .reactor-core {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #ffffff 10%, var(--cyan) 55%, #006680 100%);
-      box-shadow: 0 0 18px var(--cyan), 0 0 32px rgba(0, 243, 255, 0.6);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 8px;
-      font-weight: 900;
-      color: #02101f;
-      letter-spacing: 0.5px;
-      transition: 0.3s;
-    }
-    .reactor-wrap.listening .ring-outer { border-color: var(--red); animation-duration: 2s; }
-    .reactor-wrap.listening .reactor-core {
-      background: radial-gradient(circle, #fff 10%, var(--red) 60%, #7a0018 100%);
-      box-shadow: 0 0 22px var(--red);
-      color: #fff;
-    }
-    .reactor-wrap.thinking .ring-outer { animation-duration: 1.5s; }
-    .reactor-wrap.thinking .ring-mid { animation-duration: 1s; }
-
-    /* Section Headers */
+    .reactor.thinking { border-color: var(--gold); box-shadow: 0 0 24px var(--gold); animation-duration: 2.5s; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    @keyframes spinReverse { 100% { transform: rotate(-360deg); } }
+    .wx-box { text-align: right; }
+    .wx-box .temp { font-size: 22px; font-weight: 700; color: var(--cyan); }
+    .wx-box .cond { font-size: 10px; color: var(--gold); margin-top: 2px; text-transform: uppercase; }
     .hud-label {
-      font-size: 11px;
-      letter-spacing: 1.8px;
-      color: var(--cyan);
-      text-transform: uppercase;
+      display: flex; justify-content: space-between; align-items: center;
+      border-left: 3px solid var(--gold); padding-left: 8px;
+      font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--cyan);
       margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-left: 3px solid var(--gold);
-      padding-left: 8px;
     }
-
-    /* AI Comms */
-    #chat-log {
-      height: 205px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 10px;
-      padding-right: 4px;
-      font-size: 12.5px;
-      line-height: 1.45;
+    .btn-group { display: flex; gap: 6px; }
+    .btn-hud {
+      background: rgba(0, 240, 255, 0.1); border: 1px solid var(--cyan);
+      color: var(--cyan); font-family: inherit; font-size: 10px; font-weight: 700;
+      padding: 5px 8px; border-radius: 5px; cursor: pointer; text-transform: uppercase;
     }
-    .msg {
-      padding: 8px 11px;
-      max-width: 90%;
-      white-space: pre-wrap;
-      position: relative;
+    .btn-hud:active { background: var(--cyan); color: #021018; }
+    #api-key-drawer { display: none; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+    #api-key-drawer.open { display: flex; }
+    input, select {
+      width: 100%; background: rgba(2, 12, 20, 0.92); border: 1px solid var(--border);
+      color: var(--text); font-family: inherit; font-size: 13px; padding: 9px 10px; border-radius: 6px;
     }
-    .msg.jordan {
-      background: linear-gradient(90deg, rgba(0, 243, 255, 0.16), rgba(0, 243, 255, 0.04));
-      border-left: 2px solid var(--cyan);
-      border-bottom: 1px solid rgba(0, 243, 255, 0.2);
-      align-self: flex-start;
-    }
-    .msg.user {
-      background: linear-gradient(270deg, rgba(255, 190, 59, 0.16), rgba(255, 190, 59, 0.04));
-      border-right: 2px solid var(--gold);
-      align-self: flex-end;
-      color: #fff6e0;
-    }
+    #chat-log { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .msg { padding: 9px 11px; border-radius: 7px; font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: rgba(255, 184, 0, 0.12); border-right: 2px solid var(--gold); max-width: 86%; }
+    .msg.jordan { align-self: flex-start; background: rgba(0, 240, 255, 0.08); border-left: 2px solid var(--cyan); max-width: 94%; }
     .input-row { display: flex; gap: 6px; }
-    input[type="text"], input[type="password"], input[type="number"], select {
-      width: 100%;
-      flex: 1;
-      background: rgba(1, 8, 18, 0.95);
-      border: 1px solid var(--cyan-soft);
-      padding: 10px;
-      color: var(--text);
-      font-size: 13px;
-      outline: none;
-      min-width: 0;
-    }
-    input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 10px rgba(255, 190, 59, 0.25); }
-    button {
-      background: linear-gradient(135deg, var(--cyan), #00b8d4);
-      color: #020c18;
-      border: none;
-      padding: 0 13px;
-      font-weight: 800;
-      font-size: 12px;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-    button.ghost {
-      background: rgba(0, 243, 255, 0.06);
-      color: var(--cyan);
-      border: 1px solid var(--cyan-soft);
-      padding: 4px 7px;
-      font-size: 10px;
-    }
-    #mic-btn {
-      background: rgba(255, 190, 59, 0.12);
-      color: var(--gold);
-      border: 1px solid var(--gold-soft);
-      padding: 0 10px;
-    }
-    #mic-btn.listening {
-      background: var(--red);
-      color: #fff;
-      border-color: var(--red);
-      box-shadow: 0 0 14px var(--red);
-    }
-    #api-drawer { display: none; margin-bottom: 10px; gap: 6px; }
-    #api-drawer.open { display: flex; }
-
-    /* Tactical +EV Targeting Matrix */
-    .ev-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-    .ev-field label { display: block; font-size: 9.5px; color: var(--gold); text-transform: uppercase; margin-bottom: 4px; letter-spacing: 1px; }
-    .ev-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      background: rgba(0, 243, 255, 0.05);
-      border: 1px solid var(--cyan-soft);
-      padding: 9px 6px;
-      text-align: center;
-    }
-    .stat-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
-    .stat-val { font-size: 15px; font-weight: 800; margin-top: 2px; color: var(--cyan); }
-    .pos-ev { color: var(--green) !important; text-shadow: 0 0 10px rgba(0, 255, 157, 0.4); }
-    .neg-ev { color: var(--red) !important; }
-
-    /* Mission Directives */
-    .task-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-    .task-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(0, 243, 255, 0.05);
-      border-left: 2px solid var(--cyan);
-      padding: 8px 10px;
-      font-size: 12.5px;
-    }
-    .task-item.done { border-left-color: var(--green); opacity: 0.6; }
+    .input-row input { flex: 1; }
+    .btn-mic { background: rgba(255, 184, 0, 0.14); border: 1px solid var(--gold); color: var(--gold); font-family: inherit; font-weight: 700; padding: 0 11px; border-radius: 6px; cursor: pointer; }
+    .btn-exec { background: var(--cyan); border: none; color: #021018; font-family: inherit; font-weight: 800; padding: 0 14px; border-radius: 6px; cursor: pointer; }
+    .ev-grid { display: grid; grid-template-columns: 1fr 1.2fr 0.9fr; gap: 7px; margin-bottom: 8px; }
+    .ev-field label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+    .ev-out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: rgba(2, 12, 20, 0.7); border: 1px solid var(--border); border-radius: 6px; padding: 8px; text-align: center; }
+    .ev-out span { display: block; font-size: 9px; color: var(--muted); }
+    .stat-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
+    .pos-ev { color: var(--green); }
+    .neg-ev { color: var(--red); }
+    .task-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 8px; background: rgba(2, 12, 20, 0.65); border-radius: 5px; margin-bottom: 6px; font-size: 12px; }
     .task-item.done span { text-decoration: line-through; color: var(--muted); }
-    .del-btn { background: none; color: var(--red); font-size: 15px; padding: 0 4px; }
-
-    /* Stark Command Array */
-    .dock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-    .dock a {
-      text-decoration: none;
-      color: var(--text);
-      background: linear-gradient(180deg, rgba(0, 243, 255, 0.1), rgba(0, 243, 255, 0.02));
-      border: 1px solid var(--cyan-soft);
-      padding: 10px 4px;
-      text-align: center;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1px;
-    }
-    .dock a:active { background: var(--gold); color: #000; border-color: var(--gold); }
+    .links-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .link-btn { display: block; text-align: center; padding: 9px 4px; background: rgba(0, 240, 255, 0.08); border: 1px solid var(--border); border-radius: 6px; color: var(--cyan); text-decoration: none; font-size: 11px; font-weight: 700; }
   </style>
 </head>
 <body>
+  <div class="hud-wrap">
+    <!-- 1. CORE TELEMETRY -->
+    <div class="armor-panel">
+      <div class="top-bar">
+        <span><span class="dot"></span>JORDAN // MK-III</span>
+        <span>SECTOR: DALLAS-TX</span>
+        <span id="sys-status">SYS: NOMINAL</span>
+      </div>
+      <div class="hero-row">
+        <div class="clock-box">
+          <div class="time" id="hud-time">--:--:--</div>
+          <div class="date" id="hud-date">SYNCING...</div>
+        </div>
+        <div class="reactor" id="reactor" onclick="toggleMic()">
+          <div class="reactor-inner">CORE</div>
+        </div>
+        <div class="wx-box">
+          <div class="temp" id="wx-temp">--°F</div>
+          <div class="cond" id="wx-cond">SCANNING</div>
+        </div>
+      </div>
+    </div>
 
-  <!-- 1. ARC REACTOR & TELEMETRY CORE -->
-  <div class="armor-panel">
-    <div class="telemetry-bar">
-      <span><span class="live-dot"></span>JORDAN // MK-III</span>
-      <span>SECTOR: DALLAS-TX</span>
-      <span id="sys-status">SYS: NOMINAL</span>
+    <!-- 2. NEURAL COMMS -->
+    <div class="armor-panel">
+      <div class="hud-label">
+        <span>NEURAL COMMS</span>
+        <div class="btn-group">
+          <button class="btn-hud" id="voice-toggle" onclick="toggleVoice()">AUDIO: OFF</button>
+          <button class="btn-hud" onclick="clearMemory()">PURGE</button>
+          <button class="btn-hud" onclick="toggleKeyDrawer()">KEY</button>
+        </div>
+      </div>
+      <div id="api-key-drawer">
+        <input type="password" id="api-key-input" placeholder="Paste Groq key (gsk_...)..." />
+        <input type="password" id="search-key-input" placeholder="Paste Tavily search key (tvly-...)..." />
+        <button class="btn-exec" style="padding: 9px;" onclick="saveKeys()">LOCK</button>
+      </div>
+      <div id="chat-log"></div>
+      <div class="input-row">
+        <input type="text" id="chat-input" placeholder="Enter directive or tap Arc Core..." onkeypress="if(event.key==='Enter')sendPrompt()" />
+        <button class="btn-mic" id="mic-btn" onclick="toggleMic()">MIC</button>
+        <button class="btn-exec" onclick="sendPrompt()">EXEC</button>
+      </div>
     </div>
-    <div class="core-header">
-      <div>
-        <div id="clock">--:--:--</div>
-        <div id="date">SYNCING...</div>
-      </div>
-      <div class="reactor-wrap" id="reactor" onclick="toggleMic()" title="Tap Reactor for Voice">
-        <div class="ring-outer"></div>
-        <div class="ring-mid"></div>
-        <div class="reactor-core">CORE</div>
-      </div>
-      <div class="weather-col">
-        <div id="temp">--°F</div>
-        <div id="weather-desc">SCANNING</div>
-      </div>
-    </div>
-  </div>
 
-  <!-- 2. NEURAL COMMS INTERFACE -->
-  <div class="armor-panel">
-    <div class="hud-label">
-      <span>Neural Comms</span>
-      <div style="display:flex; gap:5px;">
-        <button class="ghost" id="voice-toggle" onclick="toggleVoice()">Audio: OFF</button>
-        <button class="ghost" onclick="clearMemory()">Purge</button>
-        <button class="ghost" onclick="toggleKeyDrawer()">Key</button>
+    <!-- 3. TACTICAL +EV TARGETING MATRIX -->
+    <div class="armor-panel">
+      <div class="hud-label">
+        <span>+EV TARGETING MATRIX</span>
+        <span id="ev-badge" style="color: var(--green);">+EV LOCK</span>
+      </div>
+      <div class="ev-grid">
+        <div class="ev-field">
+          <label>Stake ($)</label>
+          <input type="number" id="ev-stake" value="5" oninput="calcEV()" />
+        </div>
+        <div class="ev-field">
+          <label>Slip / Mult</label>
+          <select id="ev-slip" onchange="calcEV()">
+            <option value="2,3">2-Pick (3x)</option>
+            <option value="3,5">3-Pick (5x)</option>
+            <option value="3,6">3-Pick (6x)</option>
+            <option value="4,10" selected>4-Pick (10x)</option>
+            <option value="5,20">5-Pick (20x)</option>
+            <option value="6,25">6-Pick (25x)</option>
+          </select>
+        </div>
+        <div class="ev-field">
+          <label>Hit Rate %</label>
+          <input type="number" id="ev-prob" value="62" oninput="calcEV()" />
+        </div>
+      </div>
+      <div class="ev-out">
+        <div><span>PAYOUT</span><div class="stat-val" id="ev-payout">$50.00</div></div>
+        <div><span>BREAK-EVEN</span><div class="stat-val" id="ev-be">56.2%</div></div>
+        <div><span>NET EDGE</span><div class="stat-val pos-ev" id="ev-net">+$2.39</div></div>
       </div>
     </div>
-    <div id="api-drawer">
-      <input type="password" id="api-key-input" placeholder="Paste Google AI Studio Key..." />
-      <button onclick="saveKey()">Lock</button>
-    </div>
-        <div id="api-key-drawer">
-      <input type="password" id="api-key-input" placeholder="Paste Groq key (gsk_...)..." />
-      <input type="password" id="search-key-input" placeholder="Paste Tavily search key (tvly-...)..." />
-      <button class="btn-hud" onclick="saveKeys()">LOCK</button>
-    </div>
-    <div class="input-row">
-      <input type="text" id="chat-input" placeholder="Enter directive or tap Arc Core..." onkeypress="if(event.key==='Enter') sendPrompt()" />
-      <button id="mic-btn" onclick="toggleMic()">MIC</button>
-      <button onclick="sendPrompt()">Exec</button>
-    </div>
-  </div>
 
-  <!-- 3. TACTICAL +EV TARGETING MATRIX -->
-  <div class="armor-panel">
-    <div class="hud-label"><span>+EV Targeting Matrix</span><span id="ev-badge">READY</span></div>
-    <div class="ev-grid">
-      <div class="ev-field">
-        <label>Stake ($)</label>
-        <input type="number" id="ev-stake" value="5" min="1" step="0.5" oninput="calcEV()" />
+    <!-- 4. ACTIVE DIRECTIVES -->
+    <div class="armor-panel">
+      <div class="hud-label">
+        <span>ACTIVE DIRECTIVES</span>
+        <span id="task-count">0/3</span>
       </div>
-      <div class="ev-field">
-        <label>Slip / Mult</label>
-        <select id="ev-slip" onchange="calcEV()">
-          <option value="2,3">2-Pick (3x)</option>
-          <option value="3,5">3-Pick (5x)</option>
-          <option value="3,6">3-Pick (6x)</option>
-          <option value="4,10" selected>4-Pick (10x)</option>
-          <option value="5,20">5-Pick (20x)</option>
-          <option value="6,25">6-Pick (25x)</option>
-        </select>
-      </div>
-      <div class="ev-field">
-        <label>Hit Rate %</label>
-        <input type="number" id="ev-prob" value="62" min="1" max="99" oninput="calcEV()" />
+      <div id="task-list"></div>
+      <div class="input-row" style="margin-top: 8px;">
+        <input type="text" id="task-input" placeholder="Log directive (film, sprints, slate)..." onkeypress="if(event.key==='Enter')addTask()" />
+        <button class="btn-exec" onclick="addTask()">+</button>
       </div>
     </div>
-    <div class="ev-stats">
-      <div>
-        <div class="stat-label">Payout</div>
-        <div class="stat-val" id="ev-payout">$50.00</div>
-      </div>
-      <div>
-        <div class="stat-label">Break-Even</div>
-        <div class="stat-val" id="ev-be">56.2%</div>
-      </div>
-      <div>
-        <div class="stat-label">Net Edge</div>
-        <div class="stat-val" id="ev-net">+$2.39</div>
-      </div>
-    </div>
-  </div>
 
-  <!-- 4. ACTIVE DIRECTIVES -->
-  <div class="armor-panel">
-    <div class="hud-label"><span>Active Directives</span><span id="task-count">0/0</span></div>
-    <ul class="task-list" id="task-list"></ul>
-    <div class="input-row">
-      <input type="text" id="task-input" placeholder="Log directive (film, sprints, slate)..." onkeypress="if(event.key==='Enter') addTask()" />
-      <button onclick="addTask()">+</button>
-    </div>
-  </div>
-
-  <!-- 5. COMMAND ARRAY -->
-  <div class="armor-panel">
-    <div class="hud-label"><span>Command Array</span></div>
-    <div class="dock">
-      <a href="https://www.espn.com" target="_blank">ESPN</a>
-      <a href="https://www.hudl.com" target="_blank">HUDL</a>
-      <a href="https://app.prizepicks.com" target="_blank">PRIZEPICKS</a>
-      <a href="https://underdogfantasy.com" target="_blank">UNDERDOG</a>
-      <a href="https://aistudio.google.com" target="_blank">AI STUDIO</a>
-      <a href="https://github.com" target="_blank">GITHUB</a>
+    <!-- 5. COMMAND ARRAY -->
+    <div class="armor-panel">
+      <div class="hud-label"><span>COMMAND ARRAY</span></div>
+      <div class="links-grid">
+        <a class="link-btn" href="https://www.espn.com" target="_blank">ESPN</a>
+        <a class="link-btn" href="https://www.hudl.com" target="_blank">HUDL</a>
+        <a class="link-btn" href="https://app.prizepicks.com" target="_blank">PRIZEPICKS</a>
+        <a class="link-btn" href="https://underdogfantasy.com" target="_blank">UNDERDOG</a>
+        <a class="link-btn" href="https://aistudio.google.com" target="_blank">AI STUDIO</a>
+        <a class="link-btn" href="https://github.com" target="_blank">GITHUB</a>
+      </div>
     </div>
   </div>
 
   <script>
     function updateClock() {
       const now = new Date();
-      document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      document.getElementById('date').textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+      document.getElementById('hud-time').textContent = now.toLocaleTimeString('en-US', { hour12: true });
+      document.getElementById('hud-date').textContent = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
     }
     setInterval(updateClock, 1000);
     updateClock();
 
-    async function fetchDallasWeather() {
+    async function fetchWeather() {
       try {
         const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=32.7767&longitude=-96.7970&current=temperature_2m,weather_code&temperature_unit=fahrenheit');
         const data = await res.json();
-        document.getElementById('temp').textContent = Math.round(data.current.temperature_2m) + '°F';
+        const temp = Math.round(data.current.temperature_2m);
         const code = data.current.weather_code;
-        document.getElementById('weather-desc').textContent = code === 0 ? 'CLEAR SKY' : code <= 3 ? 'PARTLY CLOUDY' : code <= 67 ? 'PRECIPITATION' : 'STORM ALERT';
-      } catch {
-        document.getElementById('weather-desc').textContent = 'OFFLINE';
+        const cond = code === 0 ? 'CLEAR SKY' : code <= 3 ? 'PARTLY CLOUDY' : code < 70 ? 'PRECIPITATION' : 'STORM ALERT';
+        document.getElementById('wx-temp').textContent = `${temp}°F`;
+        document.getElementById('wx-cond').textContent = cond;
+      } catch (e) {
+        document.getElementById('wx-cond').textContent = 'OFFLINE';
       }
     }
-    fetchDallasWeather();
+    fetchWeather();
 
     function calcEV() {
       const stake = parseFloat(document.getElementById('ev-stake').value) || 0;
       const [legs, mult] = document.getElementById('ev-slip').value.split(',').map(Number);
       const p = (parseFloat(document.getElementById('ev-prob').value) || 0) / 100;
-
       const payout = stake * mult;
       const breakEvenLeg = Math.pow(1 / mult, 1 / legs) * 100;
       const slipWinProb = Math.pow(p, legs);
       const evDollars = (slipWinProb * payout) - stake;
-
       document.getElementById('ev-payout').textContent = `$${payout.toFixed(2)}`;
       document.getElementById('ev-be').textContent = `${breakEvenLeg.toFixed(1)}%`;
-
       const evEl = document.getElementById('ev-net');
       const badge = document.getElementById('ev-badge');
       evEl.textContent = `${evDollars >= 0 ? '+' : '-'}$${Math.abs(evDollars).toFixed(2)}`;
@@ -444,15 +254,15 @@
     let tasks = JSON.parse(localStorage.getItem('jordan_tasks')) || [
       { text: 'Review defensive film on Hudl', done: false },
       { text: 'Treadmill sprint conditioning', done: false },
-      { text: 'Audit tonight’s slate (+EV check)', done: false }
+      { text: "Audit tonight's slate (+EV check)", done: false }
     ];
     function renderTasks() {
       const list = document.getElementById('task-list');
       list.innerHTML = '';
       tasks.forEach((t, i) => {
-        const li = document.createElement('li');
+        const li = document.createElement('div');
         li.className = 'task-item' + (t.done ? ' done' : '');
-        li.innerHTML = `<span onclick="toggleTask(${i})" style="flex:1;cursor:pointer;">${t.done ? '[✓]' : '[ ]'} ${t.text}</span><button class="del-btn" onclick="delTask(${i})">×</button>`;
+        li.innerHTML = `<span onclick="toggleTask(${i})" style="flex:1;cursor:pointer;">[ ${t.done ? 'X' : ' '} ] ${t.text}</span><span onclick="delTask(${i})" style="color:var(--red);cursor:pointer;padding-left:8px;">×</span>`;
         list.appendChild(li);
       });
       document.getElementById('task-count').textContent = `${tasks.filter(t => t.done).length}/${tasks.length}`;
@@ -469,12 +279,13 @@
     function delTask(i) { tasks.splice(i, 1); renderTasks(); }
     renderTasks();
 
-        const SYSTEM_RULES = `You are Jordan, Ashton's tactical AI assistant modeled after J.A.R.V.I.S. Keep responses sharp, concise, and natural for voice readouts.
+    const SYSTEM_RULES = `You are Jordan, Ashton's tactical AI assistant modeled after J.A.R.V.I.S. Keep responses sharp, concise, and natural for voice readouts.
 STRICT ACCURACY & ANTI-HALLUCINATION PROTOCOL:
 1. NEVER invent scores, game logs, injury statuses, starting lineups, or PrizePicks/Power Picks lines.
 2. Rely ONLY on the [LIVE WEB TELEMETRY] provided in the prompt or exact numbers Ashton gives you. If a stat, injury report, or prop line is missing or unconfirmed, explicitly tag it [UNVERIFIED] and ask Ashton to paste the screenshot or line—never guess.
 3. DFS & PARLAY RULES: Default to 2 cross-team legs (up to 6 legs max; never two legs from the same game/team unless requested). Target 70%-90%+ historical hit rates across L5, L10, L20, Season, and H2H splits. Check active lineups, injury vacuums, back-to-back fatigue, blowout risk, and opposing positional defense before recommending any play.
 4. Keep track of Ashton's football film (#18 DB) and track sprint sessions when asked.`;
+
     let chatHistory = JSON.parse(localStorage.getItem('jordan_chat_history')) || [];
     let voiceEnabled = false;
 
@@ -484,14 +295,14 @@ STRICT ACCURACY & ANTI-HALLUCINATION PROTOCOL:
       if (chatHistory.length === 0) {
         const div = document.createElement('div');
         div.className = 'msg jordan';
-        div.textContent = 'Mark III Armor HUD online, Ashton. Arc Reactor core, voice comms, and +EV targeting matrix are standing by.';
+        div.textContent = 'Systems online, Ashton. Live intel and +EV telemetry standing by.';
         log.appendChild(div);
         return;
       }
-      chatHistory.forEach(item => {
+      chatHistory.forEach(m => {
         const div = document.createElement('div');
-        div.className = `msg ${item.role === 'model' ? 'jordan' : 'user'}`;
-        div.textContent = item.parts[0].text;
+        div.className = `msg ${m.role === 'model' ? 'jordan' : 'user'}`;
+        div.textContent = m.parts[0].text;
         log.appendChild(div);
       });
       log.scrollTop = log.scrollHeight;
@@ -534,7 +345,7 @@ STRICT ACCURACY & ANTI-HALLUCINATION PROTOCOL:
 
     function toggleVoice() {
       voiceEnabled = !voiceEnabled;
-      document.getElementById('voice-toggle').textContent = `Audio: ${voiceEnabled ? 'ON' : 'OFF'}`;
+      document.getElementById('voice-toggle').textContent = `AUDIO: ${voiceEnabled ? 'ON' : 'OFF'}`;
       if (voiceEnabled) {
         speakJarvis('Audio telemetry online, Ashton. Standing by.');
       } else if ('speechSynthesis' in window) {
@@ -543,12 +354,10 @@ STRICT ACCURACY & ANTI-HALLUCINATION PROTOCOL:
     }
 
     function toggleKeyDrawer() {
-      const d = document.getElementById('api-drawer');
-      d.classList.toggle('open');
-      document.getElementById('api-key-input').value = localStorage.getItem('jordan_api_key') || '';
+      document.getElementById('api-key-drawer').classList.toggle('open');
     }
 
-        function saveKeys() {
+    function saveKeys() {
       const gKey = document.getElementById('api-key-input').value.trim().replace(/[^a-zA-Z0-9._-]/g, '');
       const tKey = document.getElementById('search-key-input').value.trim().replace(/[^a-zA-Z0-9._-]/g, '');
       if (gKey) localStorage.setItem('jordan_api_key', gKey);
@@ -569,46 +378,36 @@ STRICT ACCURACY & ANTI-HALLUCINATION PROTOCOL:
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let isListening = false;
-
     if (SpeechRec) {
       recognition = new SpeechRec();
       recognition.lang = 'en-US';
       recognition.interimResults = false;
       recognition.onstart = () => {
         isListening = true;
-        document.getElementById('mic-btn').classList.add('listening');
-        document.getElementById('reactor').classList.add('listening');
-        document.getElementById('sys-status').textContent = 'VOICE: LISTENING';
+        document.getElementById('reactor').classList.add('thinking');
+        document.getElementById('sys-status').textContent = 'LISTENING...';
       };
       recognition.onend = () => {
         isListening = false;
-        document.getElementById('mic-btn').classList.remove('listening');
-        document.getElementById('reactor').classList.remove('listening');
+        document.getElementById('reactor').classList.remove('thinking');
         document.getElementById('sys-status').textContent = 'SYS: NOMINAL';
       };
       recognition.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        document.getElementById('chat-input').value = transcript;
+        document.getElementById('chat-input').value = e.results[0][0].transcript;
         setTimeout(() => sendPrompt(), 400);
-      };
-      recognition.onerror = () => {
-        isListening = false;
-        document.getElementById('mic-btn').classList.remove('listening');
-        document.getElementById('reactor').classList.remove('listening');
-        document.getElementById('sys-status').textContent = 'SYS: NOMINAL';
       };
     }
 
     function toggleMic() {
       if (!recognition) {
-        appendTransient('Voice mic unavailable in this view—use your iPhone keyboard mic.', 'jordan');
+        appendTransient('Voice mic unavailable in this browser.', 'jordan');
         return;
       }
       if (isListening) recognition.stop();
       else recognition.start();
     }
 
-            async function fetchLiveIntel(query, tavilyKey) {
+    async function fetchLiveIntel(query, tavilyKey) {
       if (!tavilyKey) return '';
       try {
         const res = await fetch('https://api.tavily.com/search', {
@@ -699,7 +498,8 @@ STRICT ACCURACY & ANTI-HALLUCINATION PROTOCOL:
         appendTransient(`Network error: ${err.message}`, 'jordan');
       } finally {
         document.getElementById('reactor').classList.remove('thinking');
-        document.getElementById('sys-status').textContent = 'SYS:       }
+        document.getElementById('sys-status').textContent = 'SYS: NOMINAL';
+      }
     }
   </script>
 </body>
