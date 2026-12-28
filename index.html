@@ -501,9 +501,42 @@ Ashton's core rules & context:
       renderHistory();
     }
 
+    let jarvisVoice = null;
+    function loadJarvisVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      jarvisVoice =
+        voices.find(v => v.name.includes('Daniel') && v.lang.includes('en-GB')) ||
+        voices.find(v => v.lang === 'en-GB' && v.name.includes('Arthur')) ||
+        voices.find(v => v.lang.startsWith('en-GB')) ||
+        voices.find(v => v.lang.startsWith('en'));
+    }
+    if ('speechSynthesis' in window) {
+      loadJarvisVoice();
+      window.speechSynthesis.onvoiceschanged = loadJarvisVoice;
+    }
+
+    function speakJarvis(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      loadJarvisVoice();
+      window.speechSynthesis.cancel();
+      const clean = text.replace(/[*#_`~]/g, '');
+      const utter = new SpeechSynthesisUtterance(clean);
+      if (jarvisVoice) utter.voice = jarvisVoice;
+      utter.lang = 'en-GB';
+      utter.rate = 1.03;
+      utter.pitch = 0.94;
+      window.speechSynthesis.speak(utter);
+    }
+
     function toggleVoice() {
       voiceEnabled = !voiceEnabled;
       document.getElementById('voice-toggle').textContent = `Audio: ${voiceEnabled ? 'ON' : 'OFF'}`;
+      if (voiceEnabled) {
+        speakJarvis('Audio telemetry online, Ashton. Standing by.');
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     }
 
     function toggleKeyDrawer() {
@@ -625,10 +658,7 @@ Ashton's core rules & context:
         localStorage.setItem('jordan_chat_history', JSON.stringify(chatHistory));
         renderHistory();
 
-        if (voiceEnabled && 'speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.speak(new SpeechSynthesisUtterance(reply));
-        }
+                speakJarvis(reply);
       } catch (err) {
         chatHistory.pop();
         appendTransient(`Network error: ${err.message}`, 'jordan');
