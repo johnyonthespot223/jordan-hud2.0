@@ -450,18 +450,16 @@ Ashton's core rules & context:
       else recognition.start();
     }
 
-        async function callGemini(model, key) {
-      return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            async function callGemini(model, key) {
+      return fetch(`https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${key}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': key
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_RULES }] },
           contents: chatHistory
         })
       });
+    }
     }
 
     async function sendPrompt() {
