@@ -570,17 +570,24 @@ Ashton's core rules & context:
       else recognition.start();
     }
 
-    async function callGemini(model, key) {
-      const isExpress = key.startsWith('AQ.');
-      const url = isExpress
-        ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${key}`
-        : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
-      return fetch(url, {
+        async function callGroq(key) {
+      const messages = [
+        { role: 'system', content: SYSTEM_RULES },
+        ...chatHistory.map(m => ({
+          role: m.role === 'model' ? 'assistant' : 'user',
+          content: m.parts[0].text
+        }))
+      ];
+      return fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${key}`
+        },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_RULES }] },
-          contents: chatHistory
+          model: 'llama-3.3-70b-versatile',
+          messages: messages,
+          temperature: 0.7
         })
       });
     }
@@ -593,7 +600,7 @@ Ashton's core rules & context:
 
       const key = (localStorage.getItem('jordan_api_key') || '').replace(/[^a-zA-Z0-9._-]/g, '');
       if (!key) {
-        appendTransient('Tap "Key" above and lock in your Google AI Studio key first.', 'jordan');
+        appendTransient('Tap "Key" above and lock in your Groq key first.', 'jordan');
         return;
       }
 
@@ -605,17 +612,14 @@ Ashton's core rules & context:
       document.getElementById('sys-status').textContent = 'CORE: PROCESSING';
 
       try {
-        let res = await callGemini('gemini-2.5-flash', key);
-        if (res.status === 404 || res.status === 400) {
-          res = await callGemini('gemini-2.0-flash', key);
-        }
+        const res = await callGroq(key);
         const data = await res.json();
         if (!res.ok) {
           chatHistory.pop();
           appendTransient(`API Error (${res.status}): ${data.error?.message || 'Check your API key.'}`, 'jordan');
           return;
         }
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response returned.';
+        const reply = data.choices?.[0]?.message?.content || 'No response returned.';
         chatHistory.push({ role: 'model', parts: [{ text: reply }] });
         if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
         localStorage.setItem('jordan_chat_history', JSON.stringify(chatHistory));
