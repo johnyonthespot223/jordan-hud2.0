@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>JORDAN // HUD v1.0</title>
+  <style>
+    :root {
+      --bg: #030914;
+      --card: rgba(8, 22, 42, 0.85);
+      --cyan: #00f3ff;
+      --cyan-dim: rgba(0, 243, 255, 0.2);
+      --cyan-glow: 0 0 14px rgba(0, 243, 255, 0.45);
+      --text: #e2f8ff;
+      --muted: #7aa3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, monospace; }
+    body {
+      background: radial-gradient(circle at top, #081d38 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: env(safe-area-inset-top, 16px) 14px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: inset 0 0 18px rgba(0, 243, 255, 0.06);
+      backdrop-filter: blur(8px);
+    }
+    .hud-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-color: var(--cyan);
+      box-shadow: var(--cyan-glow);
+    }
+    .sys-tag { font-size: 11px; letter-spacing: 2px; color: var(--cyan); text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+    .pulse { width: 8px; height: 8px; background: var(--cyan); border-radius: 50%; box-shadow: 0 0 8px var(--cyan); animation: blink 1.8s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    #clock { font-size: 26px; font-weight: 700; letter-spacing: 1px; margin-top: 2px; }
+    #date { font-size: 12px; color: var(--muted); }
+    .weather-box { text-align: right; }
+    #temp { font-size: 24px; font-weight: 700; color: var(--cyan); }
+    #weather-desc { font-size: 12px; color: var(--muted); }
+    .section-title {
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    /* Quick Launch */
+    .dock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .dock a {
+      text-decoration: none;
+      color: var(--text);
+      background: rgba(0, 243, 255, 0.08);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .dock a:active { background: var(--cyan); color: #000; box-shadow: var(--cyan-glow); }
+    /* AI Core */
+    #chat-log {
+      height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-right: 4px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .msg { padding: 8px 11px; border-radius: 10px; max-width: 88%; }
+    .msg.jordan { background: rgba(0, 243, 255, 0.12); border-left: 2px solid var(--cyan); align-self: flex-start; }
+    .msg.user { background: rgba(255, 255, 255, 0.08); align-self: flex-end; }
+    .input-row { display: flex; gap: 8px; }
+    input[type="text"], input[type="password"] {
+      flex: 1;
+      background: rgba(2, 10, 22, 0.9);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--cyan); }
+    button {
+      background: var(--cyan);
+      color: #02101f;
+      border: none;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.ghost {
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid var(--cyan-dim);
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+    #api-drawer { display: none; margin-bottom: 10px; gap: 6px; }
+    #api-drawer.open { display: flex; }
+    /* Checklist */
+    .task-list { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 243, 255, 0.05);
+      padding: 9px 11px;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    .task-item.done span { text-decoration: line-through; color: var(--muted); }
+    .del-btn { background: none; color: #ff5c7c; font-size: 16px; padding: 0 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. LIVE CLOCK & DALLAS WEATHER -->
+  <div class="panel hud-header">
+    <div>
+      <div class="sys-tag"><span class="pulse"></span> JORDAN // ONLINE</div>
+      <div id="clock">--:--:--</div>
+      <div id="date">Loading date...</div>
+    </div>
+    <div class="weather-box">
+      <div class="sys-tag" style="justify-content:flex-end;">DALLAS, TX</div>
+      <div id="temp">--°F</div>
+      <div id="weather-desc">Syncing telemetry...</div>
+    </div>
+  </div>
+
+  <!-- 2. JORDAN AI CORE -->
+  <div class="panel">
+    <div class="section-title">
+      <span>Jordan AI Core</span>
+      <div style="display:flex; gap:6px;">
+        <button class="ghost" id="voice-toggle" onclick="toggleVoice()">Voice: OFF</button>
+        <button class="ghost" onclick="toggleKeyDrawer()">API Key</button>
+      </div>
+    </div>
+    <div id="api-drawer">
+      <input type="password" id="api-key-input" placeholder="Paste Google AI Studio Key..." />
+      <button onclick="saveKey()">Save</button>
+    </div>
+    <div id="chat-log">
+      <div class="msg jordan">Systems online, Ashton. Tap "API Key" to link my brain, or drop your next move below.</div>
+    </div>
+    <div class="input-row">
+      <input type="text" id="chat-input" placeholder="Ask Jordan anything..." onkeypress="if(event.key==='Enter') sendPrompt()" />
+      <button onclick="sendPrompt()">Send</button>
+    </div>
+  </div>
+
+  <!-- 3. DAILY MISSION CHECKLIST -->
+  <div class="panel">
+    <div class="section-title"><span>Daily Missions</span><span id="task-count">0/0</span></div>
+    <ul class="task-list" id="task-list"></ul>
+    <div class="input-row">
+      <input type="text" id="task-input" placeholder="Add mission (film, workout, props)..." onkeypress="if(event.key==='Enter') addTask()" />
+      <button onclick="addTask()">+</button>
+    </div>
+  </div>
+
+  <!-- 4. QUICK-LAUNCH COMMAND DOCK -->
+  <div class="panel">
+    <div class="section-title"><span>Command Dock</span></div>
+    <div class="dock">
+      <a href="https://www.espn.com" target="_blank">ESPN</a>
+      <a href="https://www.hudl.com" target="_blank">HUDL</a>
+      <a href="https://app.prizepicks.com" target="_blank">PRIZEPICKS</a>
+      <a href="https://underdogfantasy.com" target="_blank">UNDERDOG</a>
+      <a href="https://aistudio.google.com" target="_blank">AI STUDIO</a>
+      <a href="https://github.com" target="_blank">GITHUB</a>
+    </div>
+  </div>
+
+  <script>
+    // 1. Live Clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('date').textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 2. Dallas Weather (Open-Meteo Free API)
+    async function fetchDallasWeather() {
+      try {
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=32.7767&longitude=-96.7970&current=temperature_2m,weather_code&temperature_unit=fahrenheit');
+        const data = await res.json();
+        document.getElementById('temp').textContent = Math.round(data.current.temperature_2m) + '°F';
+        const code = data.current.weather_code;
+        const desc = code === 0 ? 'Clear Sky' : code <= 3 ? 'Partly Cloudy' : code <= 67 ? 'Rain / Drizzle' : 'Storm / Overcast';
+        document.getElementById('weather-desc').textContent = desc;
+      } catch {
+        document.getElementById('weather-desc').textContent = 'Offline';
+      }
+    }
+    fetchDallasWeather();
+
+    // 3. Persistent Checklist
+    let tasks = JSON.parse(localStorage.getItem('jordan_tasks')) || [
+      { text: 'Review defensive film on Hudl', done: false },
+      { text: 'Treadmill sprint conditioning', done: false },
+      { text: 'Audit tonight’s slate (+EV check)', done: false }
+    ];
+    function renderTasks() {
+      const list = document.getElementById('task-list');
+      list.innerHTML = '';
+      tasks.forEach((t, i) => {
+        const li = document.createElement('li');
+        li.className = 'task-item' + (t.done ? ' done' : '');
+        li.innerHTML = `<span onclick="toggleTask(${i})" style="flex:1;cursor:pointer;">${t.done ? '◉' : '○'} ${t.text}</span><button class="del-btn" onclick="delTask(${i})">×</button>`;
+        list.appendChild(li);
+      });
+      document.getElementById('task-count').textContent = `${tasks.filter(t => t.done).length}/${tasks.length}`;
+      localStorage.setItem('jordan_tasks', JSON.stringify(tasks));
+    }
+    function addTask() {
+      const inp = document.getElementById('task-input');
+      if (!inp.value.trim()) return;
+      tasks.push({ text: inp.value.trim(), done: false });
+      inp.value = '';
+      renderTasks();
+    }
+    function toggleTask(i) { tasks[i].done = !tasks[i].done; renderTasks(); }
+    function delTask(i) { tasks.splice(i, 1); renderTasks(); }
+    renderTasks();
+
+    // 4. Jordan AI Core (Gemini API + Speech Synthesis)
+    let voiceEnabled = false;
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById('voice-toggle').textContent = `Voice: ${voiceEnabled ? 'ON' : 'OFF'}`;
+    }
+    function toggleKeyDrawer() {
+      const d = document.getElementById('api-drawer');
+      d.classList.toggle('open');
+      document.getElementById('api-key-input').value = localStorage.getItem('jordan_api_key') || '';
+    }
+    function saveKey() {
+      const val = document.getElementById('api-key-input').value.trim();
+      localStorage.setItem('jordan_api_key', val);
+      toggleKeyDrawer();
+      appendMsg('API key locked into local storage. Ready when you are, Ashton.', 'jordan');
+    }
+    function appendMsg(text, who) {
+      const log = document.getElementById('chat-log');
+      const div = document.createElement('div');
+      div.className = `msg ${who}`;
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      if (who === 'jordan' && voiceEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      }
+    }
+    async function sendPrompt() {
+      const inp = document.getElementById('chat-input');
+      const prompt = inp.value.trim();
+      if (!prompt) return;
+      inp.value = '';
+      appendMsg(prompt, 'user');
+
+      const key = localStorage.getItem('jordan_api_key');
+      if (!key) {
+        appendMsg('Tap "API Key" above and paste your free Google AI Studio key first so I can respond.', 'jordan');
+        return;
+      }
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: "You are Jordan, Ashton's sharp, human-sounding personal AI assistant. Keep answers concise, natural, and actionable." }] },
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        });
+        const data = await res.json();
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Signal interrupted—check your API key.';
+        appendMsg(reply, 'jordan');
+      } catch {
+        appendMsg('Connection error. Make sure you are online and your API key is valid.', 'jordan');
+      }
+    }
+  </script>
+</body>
+</html>
