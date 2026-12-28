@@ -450,52 +450,62 @@ Ashton's core rules & context:
       else recognition.start();
     }
 
+        async function callGemini(model, key) {
+      return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_RULES }] },
+          contents: chatHistory
+        })
+      });
+    }
+
     async function sendPrompt() {
-  const inp = document.getElementById('chat-input');
-  const prompt = inp.value.trim();
-  if (!prompt) return;
-  inp.value = '';
+      const inp = document.getElementById('chat-input');
+      const prompt = inp.value.trim();
+      if (!prompt) return;
+      inp.value = '';
 
-  const key = (localStorage.getItem('jordan_api_key') || '').replace(/[^a-zA-Z0-9_-]/g, '');
-  if (!key) {
-    appendTransient('Tap "API Key" above and paste your Google AI Studio key first.', 'jordan');
-    return;
-  }
+      const key = (localStorage.getItem('jordan_api_key') || '').replace(/[^a-zA-Z0-9._-]/g, '');
+      if (!key) {
+        appendTransient('Tap "API Key" above and paste your Google AI Studio key first.', 'jordan');
+        return;
+      }
 
-  chatHistory.push({ role: 'user', parts: [{ text: prompt }] });
-  if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
-  renderHistory();
+      chatHistory.push({ role: 'user', parts: [{ text: prompt }] });
+      if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
+      renderHistory();
 
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${key}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_RULES }] },
-        contents: chatHistory
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      chatHistory.pop();
-      appendTransient(`API Error (${res.status}): ${data.error?.message || 'Check your API key.'}`, 'jordan');
-      return;
+      try {
+        let res = await callGemini('gemini-4-hydrogen', key);
+        if (res.status === 404 || res.status === 400) {
+          res = await callGemini('gemini-3.8-flash', key);
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          chatHistory.pop();
+          appendTransient(`API Error (${res.status}): ${data.error?.message || 'Check your API key.'}`, 'jordan');
+          return;
+        }
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response returned.';
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
+        localStorage.setItem('jordan_chat_history', JSON.stringify(chatHistory));
+        renderHistory();
+
+        if (voiceEnabled && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance(reply));
+        }
+      } catch (err) {
+        chatHistory.pop();
+        appendTransient(`Network error: ${err.message}`, 'jordan');
+      }
     }
-    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response returned.';
-    chatHistory.push({ role: 'model', parts: [{ text: reply }] });
-    if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
-    localStorage.setItem('jordan_chat_history', JSON.stringify(chatHistory));
-    renderHistory();
-
-    if (voiceEnabled && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(reply));
-    }
-  } catch (err) {
-    chatHistory.pop();
-    appendTransient(`Network error: ${err.message}`, 'jordan');
-  }
-}
   </script>
 </body>
 </html>
