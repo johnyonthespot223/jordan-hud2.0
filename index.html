@@ -5,214 +5,337 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>JORDAN // HUD v2.0</title>
+  <title>JORDAN // MARK III HUD</title>
   <style>
     :root {
-      --bg: #030914;
-      --card: rgba(8, 22, 42, 0.85);
+      --bg: #02060d;
+      --panel-bg: rgba(5, 16, 30, 0.88);
       --cyan: #00f3ff;
-      --cyan-dim: rgba(0, 243, 255, 0.2);
-      --cyan-glow: 0 0 14px rgba(0, 243, 255, 0.45);
+      --cyan-soft: rgba(0, 243, 255, 0.22);
+      --cyan-glow: 0 0 16px rgba(0, 243, 255, 0.45);
+      --gold: #ffbe3b;
+      --gold-soft: rgba(255, 190, 59, 0.25);
+      --red: #ff3b5c;
       --green: #00ff9d;
-      --red: #ff5c7c;
-      --text: #e2f8ff;
-      --muted: #7aa3b8;
+      --text: #e6fbff;
+      --muted: #6f9cb3;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, monospace; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "SF Mono", Menlo, Monaco, -apple-system, monospace; }
     body {
-      background: radial-gradient(circle at top, #081d38 0%, var(--bg) 70%);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% 12%, rgba(0, 243, 255, 0.14) 0%, transparent 55%),
+        linear-gradient(rgba(0, 243, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 243, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px, 24px 24px;
       color: var(--text);
       min-height: 100vh;
-      padding: calc(env(safe-area-inset-top, 44px) + 12px) 14px 36px;
+      padding: calc(env(safe-area-inset-top, 44px) + 10px) 12px 40px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
+      overflow-x: hidden;
     }
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--cyan-dim);
-      border-radius: 14px;
-      padding: 14px;
-      box-shadow: inset 0 0 18px rgba(0, 243, 255, 0.06);
-      backdrop-filter: blur(8px);
+    /* Chamfered Stark Armor Panels */
+    .armor-panel {
+      position: relative;
+      background: var(--panel-bg);
+      border: 1px solid var(--cyan-soft);
+      clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+      padding: 13px;
+      box-shadow: inset 0 0 24px rgba(0, 243, 255, 0.07);
     }
-    .hud-header {
+    .armor-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-top: 1px solid rgba(0, 243, 255, 0.55);
+      border-bottom: 1px solid rgba(255, 190, 59, 0.35);
+      pointer-events: none;
+    }
+    /* Top Telemetry Strip */
+    .telemetry-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-color: var(--cyan);
-      box-shadow: var(--cyan-glow);
+      font-size: 10px;
+      letter-spacing: 1.6px;
+      color: var(--gold);
+      border-bottom: 1px solid var(--cyan-soft);
+      padding-bottom: 7px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
     }
-    .sys-tag { font-size: 11px; letter-spacing: 2px; color: var(--cyan); text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
-    .pulse { width: 8px; height: 8px; background: var(--cyan); border-radius: 50%; box-shadow: 0 0 8px var(--cyan); animation: blink 1.8s infinite; }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-    #clock { font-size: 25px; font-weight: 700; letter-spacing: 1px; margin-top: 2px; }
-    #date { font-size: 12px; color: var(--muted); }
-    .weather-box { text-align: right; }
-    #temp { font-size: 24px; font-weight: 700; color: var(--cyan); }
-    #weather-desc { font-size: 12px; color: var(--muted); }
-    .section-title {
-      font-size: 12px;
-      letter-spacing: 1.5px;
+    .telemetry-bar span.live-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      margin-right: 5px;
+      animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    @keyframes spinCW { 100% { transform: rotate(360deg); } }
+    @keyframes spinCCW { 100% { transform: rotate(-360deg); } }
+
+    /* Centerpiece Arc Reactor + Clock Header */
+    .core-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+    #clock { font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: 0.5px; }
+    #date { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .weather-col { text-align: right; }
+    #temp { font-size: 21px; font-weight: 800; color: var(--cyan); text-shadow: var(--cyan-glow); }
+    #weather-desc { font-size: 10px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.8px; }
+
+    /* Animated Arc Reactor */
+    .reactor-wrap {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px dashed var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 243, 255, 0.4);
+      animation: spinCW 14s linear infinite;
+    }
+    .ring-mid {
+      position: absolute;
+      inset: 9px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--gold);
+      border-bottom-color: var(--gold);
+      animation: spinCCW 6s linear infinite;
+    }
+    .reactor-core {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 10%, var(--cyan) 55%, #006680 100%);
+      box-shadow: 0 0 18px var(--cyan), 0 0 32px rgba(0, 243, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      font-weight: 900;
+      color: #02101f;
+      letter-spacing: 0.5px;
+      transition: 0.3s;
+    }
+    .reactor-wrap.listening .ring-outer { border-color: var(--red); animation-duration: 2s; }
+    .reactor-wrap.listening .reactor-core {
+      background: radial-gradient(circle, #fff 10%, var(--red) 60%, #7a0018 100%);
+      box-shadow: 0 0 22px var(--red);
+      color: #fff;
+    }
+    .reactor-wrap.thinking .ring-outer { animation-duration: 1.5s; }
+    .reactor-wrap.thinking .ring-mid { animation-duration: 1s; }
+
+    /* Section Headers */
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 1.8px;
       color: var(--cyan);
       text-transform: uppercase;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      border-left: 3px solid var(--gold);
+      padding-left: 8px;
     }
-    /* AI Core */
+
+    /* AI Comms */
     #chat-log {
-      height: 210px;
+      height: 205px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
       margin-bottom: 10px;
       padding-right: 4px;
-      font-size: 13px;
+      font-size: 12.5px;
       line-height: 1.45;
     }
-    .msg { padding: 8px 11px; border-radius: 10px; max-width: 88%; white-space: pre-wrap; }
-    .msg.jordan { background: rgba(0, 243, 255, 0.12); border-left: 2px solid var(--cyan); align-self: flex-start; }
-    .msg.user { background: rgba(255, 255, 255, 0.08); align-self: flex-end; }
-    .input-row { display: flex; gap: 7px; }
+    .msg {
+      padding: 8px 11px;
+      max-width: 90%;
+      white-space: pre-wrap;
+      position: relative;
+    }
+    .msg.jordan {
+      background: linear-gradient(90deg, rgba(0, 243, 255, 0.16), rgba(0, 243, 255, 0.04));
+      border-left: 2px solid var(--cyan);
+      border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+      align-self: flex-start;
+    }
+    .msg.user {
+      background: linear-gradient(270deg, rgba(255, 190, 59, 0.16), rgba(255, 190, 59, 0.04));
+      border-right: 2px solid var(--gold);
+      align-self: flex-end;
+      color: #fff6e0;
+    }
+    .input-row { display: flex; gap: 6px; }
     input[type="text"], input[type="password"], input[type="number"], select {
+      width: 100%;
       flex: 1;
-      background: rgba(2, 10, 22, 0.9);
-      border: 1px solid var(--cyan-dim);
-      border-radius: 10px;
-      padding: 10px 11px;
+      background: rgba(1, 8, 18, 0.95);
+      border: 1px solid var(--cyan-soft);
+      padding: 10px;
       color: var(--text);
-      font-size: 14px;
+      font-size: 13px;
       outline: none;
       min-width: 0;
     }
-    input:focus, select:focus { border-color: var(--cyan); }
+    input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 10px rgba(255, 190, 59, 0.25); }
     button {
-      background: var(--cyan);
-      color: #02101f;
+      background: linear-gradient(135deg, var(--cyan), #00b8d4);
+      color: #020c18;
       border: none;
-      border-radius: 10px;
       padding: 0 13px;
-      font-weight: 700;
-      font-size: 13px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
       cursor: pointer;
     }
     button.ghost {
-      background: transparent;
+      background: rgba(0, 243, 255, 0.06);
       color: var(--cyan);
-      border: 1px solid var(--cyan-dim);
-      padding: 4px 8px;
-      font-size: 11px;
+      border: 1px solid var(--cyan-soft);
+      padding: 4px 7px;
+      font-size: 10px;
     }
     #mic-btn {
-      background: rgba(0, 243, 255, 0.12);
-      color: var(--cyan);
-      border: 1px solid var(--cyan-dim);
-      padding: 0 11px;
-      font-size: 12px;
+      background: rgba(255, 190, 59, 0.12);
+      color: var(--gold);
+      border: 1px solid var(--gold-soft);
+      padding: 0 10px;
     }
     #mic-btn.listening {
       background: var(--red);
       color: #fff;
       border-color: var(--red);
-      box-shadow: 0 0 12px rgba(255, 92, 124, 0.7);
-      animation: blink 1s infinite;
+      box-shadow: 0 0 14px var(--red);
     }
     #api-drawer { display: none; margin-bottom: 10px; gap: 6px; }
     #api-drawer.open { display: flex; }
-    /* +EV Calculator */
+
+    /* Tactical +EV Targeting Matrix */
     .ev-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-    .ev-field label { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.8px; }
+    .ev-field label { display: block; font-size: 9.5px; color: var(--gold); text-transform: uppercase; margin-bottom: 4px; letter-spacing: 1px; }
     .ev-stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      background: rgba(0, 243, 255, 0.06);
-      border: 1px solid var(--cyan-dim);
-      border-radius: 10px;
-      padding: 9px;
+      gap: 6px;
+      background: rgba(0, 243, 255, 0.05);
+      border: 1px solid var(--cyan-soft);
+      padding: 9px 6px;
       text-align: center;
     }
-    .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
-    .stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; color: var(--cyan); }
-    .pos-ev { color: var(--green) !important; }
+    .stat-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .stat-val { font-size: 15px; font-weight: 800; margin-top: 2px; color: var(--cyan); }
+    .pos-ev { color: var(--green) !important; text-shadow: 0 0 10px rgba(0, 255, 157, 0.4); }
     .neg-ev { color: var(--red) !important; }
-    /* Checklist */
-    .task-list { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+
+    /* Mission Directives */
+    .task-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
     .task-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       background: rgba(0, 243, 255, 0.05);
-      padding: 9px 11px;
-      border-radius: 9px;
-      font-size: 13px;
+      border-left: 2px solid var(--cyan);
+      padding: 8px 10px;
+      font-size: 12.5px;
     }
+    .task-item.done { border-left-color: var(--green); opacity: 0.6; }
     .task-item.done span { text-decoration: line-through; color: var(--muted); }
-    .del-btn { background: none; color: var(--red); font-size: 16px; padding: 0 4px; }
-    /* Quick Launch */
-    .dock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .del-btn { background: none; color: var(--red); font-size: 15px; padding: 0 4px; }
+
+    /* Stark Command Array */
+    .dock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
     .dock a {
       text-decoration: none;
       color: var(--text);
-      background: rgba(0, 243, 255, 0.08);
-      border: 1px solid var(--cyan-dim);
-      border-radius: 10px;
-      padding: 10px 6px;
+      background: linear-gradient(180deg, rgba(0, 243, 255, 0.1), rgba(0, 243, 255, 0.02));
+      border: 1px solid var(--cyan-soft);
+      padding: 10px 4px;
       text-align: center;
-      font-size: 12px;
-      font-weight: 600;
-      transition: 0.2s;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
     }
-    .dock a:active { background: var(--cyan); color: #000; box-shadow: var(--cyan-glow); }
+    .dock a:active { background: var(--gold); color: #000; border-color: var(--gold); }
   </style>
 </head>
 <body>
 
-  <!-- 1. LIVE CLOCK & DALLAS WEATHER -->
-  <div class="panel hud-header">
-    <div>
-      <div class="sys-tag"><span class="pulse"></span> JORDAN // v2.0</div>
-      <div id="clock">--:--:--</div>
-      <div id="date">Loading date...</div>
+  <!-- 1. ARC REACTOR & TELEMETRY CORE -->
+  <div class="armor-panel">
+    <div class="telemetry-bar">
+      <span><span class="live-dot"></span>JORDAN // MK-III</span>
+      <span>SECTOR: DALLAS-TX</span>
+      <span id="sys-status">SYS: NOMINAL</span>
     </div>
-    <div class="weather-box">
-      <div class="sys-tag" style="justify-content:flex-end;">DALLAS, TX</div>
-      <div id="temp">--°F</div>
-      <div id="weather-desc">Syncing telemetry...</div>
+    <div class="core-header">
+      <div>
+        <div id="clock">--:--:--</div>
+        <div id="date">SYNCING...</div>
+      </div>
+      <div class="reactor-wrap" id="reactor" onclick="toggleMic()" title="Tap Reactor for Voice">
+        <div class="ring-outer"></div>
+        <div class="ring-mid"></div>
+        <div class="reactor-core">CORE</div>
+      </div>
+      <div class="weather-col">
+        <div id="temp">--°F</div>
+        <div id="weather-desc">SCANNING</div>
+      </div>
     </div>
   </div>
 
-  <!-- 2. JORDAN AI CORE (MEMORY + VOICE MIC) -->
-  <div class="panel">
-    <div class="section-title">
-      <span>Jordan AI Core</span>
+  <!-- 2. NEURAL COMMS INTERFACE -->
+  <div class="armor-panel">
+    <div class="hud-label">
+      <span>Neural Comms</span>
       <div style="display:flex; gap:5px;">
-        <button class="ghost" id="voice-toggle" onclick="toggleVoice()">Voice: OFF</button>
-        <button class="ghost" onclick="clearMemory()">Clear</button>
-        <button class="ghost" onclick="toggleKeyDrawer()">API Key</button>
+        <button class="ghost" id="voice-toggle" onclick="toggleVoice()">Audio: OFF</button>
+        <button class="ghost" onclick="clearMemory()">Purge</button>
+        <button class="ghost" onclick="toggleKeyDrawer()">Key</button>
       </div>
     </div>
     <div id="api-drawer">
       <input type="password" id="api-key-input" placeholder="Paste Google AI Studio Key..." />
-      <button onclick="saveKey()">Save</button>
+      <button onclick="saveKey()">Lock</button>
     </div>
     <div id="chat-log"></div>
     <div class="input-row">
-      <input type="text" id="chat-input" placeholder="Ask or tap Mic to talk..." onkeypress="if(event.key==='Enter') sendPrompt()" />
-      <button id="mic-btn" onclick="toggleMic()" title="Voice Input">MIC</button>
-      <button onclick="sendPrompt()">Send</button>
+      <input type="text" id="chat-input" placeholder="Enter directive or tap Arc Core..." onkeypress="if(event.key==='Enter') sendPrompt()" />
+      <button id="mic-btn" onclick="toggleMic()">MIC</button>
+      <button onclick="sendPrompt()">Exec</button>
     </div>
   </div>
 
-  <!-- 3. +EV & PARLAY EDGE CALCULATOR -->
-  <div class="panel">
-    <div class="section-title"><span>+EV & Parlay Edge Calc</span><span id="ev-badge">READY</span></div>
+  <!-- 3. TACTICAL +EV TARGETING MATRIX -->
+  <div class="armor-panel">
+    <div class="hud-label"><span>+EV Targeting Matrix</span><span id="ev-badge">READY</span></div>
     <div class="ev-grid">
       <div class="ev-field">
-        <label>Entry ($)</label>
+        <label>Stake ($)</label>
         <input type="number" id="ev-stake" value="5" min="1" step="0.5" oninput="calcEV()" />
       </div>
       <div class="ev-field">
@@ -227,7 +350,7 @@
         </select>
       </div>
       <div class="ev-field">
-        <label>Avg Hit %</label>
+        <label>Hit Rate %</label>
         <input type="number" id="ev-prob" value="62" min="1" max="99" oninput="calcEV()" />
       </div>
     </div>
@@ -241,25 +364,25 @@
         <div class="stat-val" id="ev-be">56.2%</div>
       </div>
       <div>
-        <div class="stat-label">Expected Val</div>
+        <div class="stat-label">Net Edge</div>
         <div class="stat-val" id="ev-net">+$2.39</div>
       </div>
     </div>
   </div>
 
-  <!-- 4. DAILY MISSION CHECKLIST -->
-  <div class="panel">
-    <div class="section-title"><span>Daily Missions</span><span id="task-count">0/0</span></div>
+  <!-- 4. ACTIVE DIRECTIVES -->
+  <div class="armor-panel">
+    <div class="hud-label"><span>Active Directives</span><span id="task-count">0/0</span></div>
     <ul class="task-list" id="task-list"></ul>
     <div class="input-row">
-      <input type="text" id="task-input" placeholder="Add mission (film, workout, props)..." onkeypress="if(event.key==='Enter') addTask()" />
+      <input type="text" id="task-input" placeholder="Log directive (film, sprints, slate)..." onkeypress="if(event.key==='Enter') addTask()" />
       <button onclick="addTask()">+</button>
     </div>
   </div>
 
-  <!-- 5. QUICK-LAUNCH COMMAND DOCK -->
-  <div class="panel">
-    <div class="section-title"><span>Command Dock</span></div>
+  <!-- 5. COMMAND ARRAY -->
+  <div class="armor-panel">
+    <div class="hud-label"><span>Command Array</span></div>
     <div class="dock">
       <a href="https://www.espn.com" target="_blank">ESPN</a>
       <a href="https://www.hudl.com" target="_blank">HUDL</a>
@@ -271,30 +394,27 @@
   </div>
 
   <script>
-    // 1. Live Clock
     function updateClock() {
       const now = new Date();
       document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      document.getElementById('date').textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      document.getElementById('date').textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
     }
     setInterval(updateClock, 1000);
     updateClock();
 
-    // 2. Dallas Weather
     async function fetchDallasWeather() {
       try {
         const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=32.7767&longitude=-96.7970&current=temperature_2m,weather_code&temperature_unit=fahrenheit');
         const data = await res.json();
         document.getElementById('temp').textContent = Math.round(data.current.temperature_2m) + '°F';
         const code = data.current.weather_code;
-        document.getElementById('weather-desc').textContent = code === 0 ? 'Clear Sky' : code <= 3 ? 'Partly Cloudy' : code <= 67 ? 'Rain / Drizzle' : 'Storm / Overcast';
+        document.getElementById('weather-desc').textContent = code === 0 ? 'CLEAR SKY' : code <= 3 ? 'PARTLY CLOUDY' : code <= 67 ? 'PRECIPITATION' : 'STORM ALERT';
       } catch {
-        document.getElementById('weather-desc').textContent = 'Offline';
+        document.getElementById('weather-desc').textContent = 'OFFLINE';
       }
     }
     fetchDallasWeather();
 
-    // 3. +EV & Parlay Calculator
     function calcEV() {
       const stake = parseFloat(document.getElementById('ev-stake').value) || 0;
       const [legs, mult] = document.getElementById('ev-slip').value.split(',').map(Number);
@@ -312,12 +432,11 @@
       const badge = document.getElementById('ev-badge');
       evEl.textContent = `${evDollars >= 0 ? '+' : '-'}$${Math.abs(evDollars).toFixed(2)}`;
       evEl.className = 'stat-val ' + (evDollars >= 0 ? 'pos-ev' : 'neg-ev');
-      badge.textContent = evDollars >= 0 ? '+EV EDGE' : '-EV TRAP';
+      badge.textContent = evDollars >= 0 ? '+EV LOCK' : '-EV TRAP';
       badge.style.color = evDollars >= 0 ? 'var(--green)' : 'var(--red)';
     }
     calcEV();
 
-    // 4. Persistent Checklist
     let tasks = JSON.parse(localStorage.getItem('jordan_tasks')) || [
       { text: 'Review defensive film on Hudl', done: false },
       { text: 'Treadmill sprint conditioning', done: false },
@@ -329,7 +448,7 @@
       tasks.forEach((t, i) => {
         const li = document.createElement('li');
         li.className = 'task-item' + (t.done ? ' done' : '');
-        li.innerHTML = `<span onclick="toggleTask(${i})" style="flex:1;cursor:pointer;">${t.done ? '◉' : '○'} ${t.text}</span><button class="del-btn" onclick="delTask(${i})">×</button>`;
+        li.innerHTML = `<span onclick="toggleTask(${i})" style="flex:1;cursor:pointer;">${t.done ? '[✓]' : '[ ]'} ${t.text}</span><button class="del-btn" onclick="delTask(${i})">×</button>`;
         list.appendChild(li);
       });
       document.getElementById('task-count').textContent = `${tasks.filter(t => t.done).length}/${tasks.length}`;
@@ -346,13 +465,12 @@
     function delTask(i) { tasks.splice(i, 1); renderTasks(); }
     renderTasks();
 
-    // 5. Jordan AI Core (Persistent Memory + Speech-to-Text + Text-to-Speech)
-    const SYSTEM_RULES = `You are Jordan, Ashton's sharp, human-sounding personal AI assistant (not stiff or robotic).
+    const SYSTEM_RULES = `You are Jordan, Ashton's sharp, human-sounding tactical AI assistant modeled after J.A.R.V.I.S. (smart, grounded, natural, never stiff or overly robotic).
 Ashton's core rules & context:
 - High school defensive football player (#18) in Dallas, TX who reviews film on Hudl and runs sprint conditioning.
 - Sports DFS & +EV researcher (NBA, NFL, MLB, WNBA, CBB, CFB) using PrizePicks, Underdog, and Power Picks.
 - Parlay rules: 2 to 6 legs from DIFFERENT teams (never same-team legs), targeting 70%-90%+ hit rates across L5, L10, L20, Season, and H2H.
-- Keep responses punchy, natural, and easy to read on a mobile HUD.`;
+- Keep responses punchy, tactical, and easy to read on a mobile HUD.`;
 
     let chatHistory = JSON.parse(localStorage.getItem('jordan_chat_history')) || [];
     let voiceEnabled = false;
@@ -363,7 +481,7 @@ Ashton's core rules & context:
       if (chatHistory.length === 0) {
         const div = document.createElement('div');
         div.className = 'msg jordan';
-        div.textContent = 'HUD v2.0 online, Ashton. Voice mic, chat memory, and +EV edge calc are active.';
+        div.textContent = 'Mark III Armor HUD online, Ashton. Arc Reactor core, voice comms, and +EV targeting matrix are standing by.';
         log.appendChild(div);
         return;
       }
@@ -385,7 +503,7 @@ Ashton's core rules & context:
 
     function toggleVoice() {
       voiceEnabled = !voiceEnabled;
-      document.getElementById('voice-toggle').textContent = `Voice: ${voiceEnabled ? 'ON' : 'OFF'}`;
+      document.getElementById('voice-toggle').textContent = `Audio: ${voiceEnabled ? 'ON' : 'OFF'}`;
     }
 
     function toggleKeyDrawer() {
@@ -395,10 +513,10 @@ Ashton's core rules & context:
     }
 
     function saveKey() {
-      const val = document.getElementById('api-key-input').value.replace(/\s+/g, '');
+      const val = document.getElementById('api-key-input').value.replace(/[^a-zA-Z0-9._-]/g, '');
       localStorage.setItem('jordan_api_key', val);
       toggleKeyDrawer();
-      appendTransient('API key locked in. Ready when you are, Ashton.', 'jordan');
+      appendTransient('Authorization key locked into armor core, Ashton.', 'jordan');
     }
 
     function appendTransient(text, who) {
@@ -410,7 +528,6 @@ Ashton's core rules & context:
       log.scrollTop = log.scrollHeight;
     }
 
-    // Speech Recognition (Hands-Free Mic)
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let isListening = false;
@@ -422,36 +539,43 @@ Ashton's core rules & context:
       recognition.onstart = () => {
         isListening = true;
         document.getElementById('mic-btn').classList.add('listening');
-        document.getElementById('mic-btn').textContent = '...';
+        document.getElementById('reactor').classList.add('listening');
+        document.getElementById('sys-status').textContent = 'VOICE: LISTENING';
       };
       recognition.onend = () => {
         isListening = false;
         document.getElementById('mic-btn').classList.remove('listening');
-        document.getElementById('mic-btn').textContent = 'MIC';
+        document.getElementById('reactor').classList.remove('listening');
+        document.getElementById('sys-status').textContent = 'SYS: NOMINAL';
       };
       recognition.onresult = (e) => {
         const transcript = e.results[0][0].transcript;
         document.getElementById('chat-input').value = transcript;
-        sendPrompt();
+        setTimeout(() => sendPrompt(), 400);
       };
       recognition.onerror = () => {
         isListening = false;
         document.getElementById('mic-btn').classList.remove('listening');
-        document.getElementById('mic-btn').textContent = 'MIC';
+        document.getElementById('reactor').classList.remove('listening');
+        document.getElementById('sys-status').textContent = 'SYS: NOMINAL';
       };
     }
 
     function toggleMic() {
       if (!recognition) {
-        appendTransient('Voice mic is not supported in this browser view—try Safari or iOS keyboard dictation.', 'jordan');
+        appendTransient('Voice mic unavailable in this view—use your iPhone keyboard mic.', 'jordan');
         return;
       }
       if (isListening) recognition.stop();
       else recognition.start();
     }
 
-            async function callGemini(model, key) {
-      return fetch(`https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${key}`, {
+    async function callGemini(model, key) {
+      const isExpress = key.startsWith('AQ.');
+      const url = isExpress
+        ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${key}`
+        : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+      return fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -459,7 +583,6 @@ Ashton's core rules & context:
           contents: chatHistory
         })
       });
-    }
     }
 
     async function sendPrompt() {
@@ -470,7 +593,7 @@ Ashton's core rules & context:
 
       const key = (localStorage.getItem('jordan_api_key') || '').replace(/[^a-zA-Z0-9._-]/g, '');
       if (!key) {
-        appendTransient('Tap "API Key" above and paste your Google AI Studio key first.', 'jordan');
+        appendTransient('Tap "Key" above and lock in your Google AI Studio key first.', 'jordan');
         return;
       }
 
@@ -478,10 +601,13 @@ Ashton's core rules & context:
       if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
       renderHistory();
 
+      document.getElementById('reactor').classList.add('thinking');
+      document.getElementById('sys-status').textContent = 'CORE: PROCESSING';
+
       try {
-        let res = await callGemini('gemini-4-hydrogen', key);
+        let res = await callGemini('gemini-2.5-flash', key);
         if (res.status === 404 || res.status === 400) {
-          res = await callGemini('gemini-3.8-flash', key);
+          res = await callGemini('gemini-2.0-flash', key);
         }
         const data = await res.json();
         if (!res.ok) {
@@ -502,6 +628,9 @@ Ashton's core rules & context:
       } catch (err) {
         chatHistory.pop();
         appendTransient(`Network error: ${err.message}`, 'jordan');
+      } finally {
+        document.getElementById('reactor').classList.remove('thinking');
+        document.getElementById('sys-status').textContent = 'SYS: NOMINAL';
       }
     }
   </script>
