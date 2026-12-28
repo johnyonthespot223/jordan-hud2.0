@@ -322,7 +322,11 @@
       <input type="password" id="api-key-input" placeholder="Paste Google AI Studio Key..." />
       <button onclick="saveKey()">Lock</button>
     </div>
-    <div id="chat-log"></div>
+        <div id="api-key-drawer">
+      <input type="password" id="api-key-input" placeholder="Paste Groq key (gsk_...)..." />
+      <input type="password" id="search-key-input" placeholder="Paste Tavily search key (tvly-...)..." />
+      <button class="btn-hud" onclick="saveKeys()">LOCK</button>
+    </div>
     <div class="input-row">
       <input type="text" id="chat-input" placeholder="Enter directive or tap Arc Core..." onkeypress="if(event.key==='Enter') sendPrompt()" />
       <button id="mic-btn" onclick="toggleMic()">MIC</button>
@@ -465,13 +469,12 @@
     function delTask(i) { tasks.splice(i, 1); renderTasks(); }
     renderTasks();
 
-    const SYSTEM_RULES = `You are Jordan, Ashton's sharp, human-sounding tactical AI assistant modeled after J.A.R.V.I.S. (smart, grounded, natural, never stiff or overly robotic).
-Ashton's core rules & context:
-- High school defensive football player (#18) in Dallas, TX who reviews film on Hudl and runs sprint conditioning.
-- Sports DFS & +EV researcher (NBA, NFL, MLB, WNBA, CBB, CFB) using PrizePicks, Underdog, and Power Picks.
-- Parlay rules: 2 to 6 legs from DIFFERENT teams (never same-team legs), targeting 70%-90%+ hit rates across L5, L10, L20, Season, and H2H.
-- Keep responses punchy, tactical, and easy to read on a mobile HUD.`;
-
+        const SYSTEM_RULES = `You are Jordan, Ashton's tactical AI assistant modeled after J.A.R.V.I.S. Keep responses sharp, concise, and natural for voice readouts.
+STRICT ACCURACY & ANTI-HALLUCINATION PROTOCOL:
+1. NEVER invent scores, game logs, injury statuses, starting lineups, or PrizePicks/Power Picks lines.
+2. Rely ONLY on the [LIVE WEB TELEMETRY] provided in the prompt or exact numbers Ashton gives you. If a stat, injury report, or prop line is missing or unconfirmed, explicitly tag it [UNVERIFIED] and ask Ashton to paste the screenshot or line—never guess.
+3. DFS & PARLAY RULES: Default to 2 cross-team legs (up to 6 legs max; never two legs from the same game/team unless requested). Target 70%-90%+ historical hit rates across L5, L10, L20, Season, and H2H splits. Check active lineups, injury vacuums, back-to-back fatigue, blowout risk, and opposing positional defense before recommending any play.
+4. Keep track of Ashton's football film (#18 DB) and track sprint sessions when asked.`;
     let chatHistory = JSON.parse(localStorage.getItem('jordan_chat_history')) || [];
     let voiceEnabled = false;
 
@@ -545,11 +548,13 @@ Ashton's core rules & context:
       document.getElementById('api-key-input').value = localStorage.getItem('jordan_api_key') || '';
     }
 
-    function saveKey() {
-      const val = document.getElementById('api-key-input').value.replace(/[^a-zA-Z0-9._-]/g, '');
-      localStorage.setItem('jordan_api_key', val);
-      toggleKeyDrawer();
-      appendTransient('Authorization key locked into armor core, Ashton.', 'jordan');
+        function saveKeys() {
+      const gKey = document.getElementById('api-key-input').value.trim().replace(/[^a-zA-Z0-9._-]/g, '');
+      const tKey = document.getElementById('search-key-input').value.trim().replace(/[^a-zA-Z0-9._-]/g, '');
+      if (gKey) localStorage.setItem('jordan_api_key', gKey);
+      if (tKey) localStorage.setItem('jordan_tavily_key', tKey);
+      document.getElementById('api-key-drawer').classList.remove('open');
+      appendTransient('Telemetry keys locked into local storage.', 'jordan');
     }
 
     function appendTransient(text, who) {
@@ -603,9 +608,35 @@ Ashton's core rules & context:
       else recognition.start();
     }
 
-        async function callGroq(key) {
+            async function fetchLiveIntel(query, tavilyKey) {
+      if (!tavilyKey) return '';
+      try {
+        const res = await fetch('https://api.tavily.com/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            api_key: tavilyKey,
+            query: `${query} ESPN NBA stats injury report game log`,
+            search_depth: 'advanced',
+            max_results: 5
+          })
+        });
+        if (!res.ok) return '';
+        const data = await res.json();
+        if (!data.results || !data.results.length) return '';
+        return data.results.map(r => `- ${r.title}: ${r.content}`).join('\n');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function callGroq(key, liveContext) {
+      const sysPrompt = liveContext
+        ? `${SYSTEM_RULES}\n\n[LIVE WEB TELEMETRY - USE ONLY VERIFIED FACTS BELOW]:\n${liveContext}`
+        : `${SYSTEM_RULES}\n\n[LIVE WEB TELEMETRY]: Unavailable. Tag any unconfirmed stats, schedules, or lines as [UNVERIFIED].`;
+
       const messages = [
-        { role: 'system', content: SYSTEM_RULES },
+        { role: 'system', content: sysPrompt },
         ...chatHistory.map(m => ({
           role: m.role === 'model' ? 'assistant' : 'user',
           content: m.parts[0].text
@@ -620,7 +651,7 @@ Ashton's core rules & context:
         body: JSON.stringify({
           model: 'openai/gpt-oss-120b',
           messages: messages,
-          temperature: 0.7
+          temperature: 0.3
         })
       });
     }
@@ -632,6 +663,7 @@ Ashton's core rules & context:
       inp.value = '';
 
       const key = (localStorage.getItem('jordan_api_key') || '').replace(/[^a-zA-Z0-9._-]/g, '');
+      const tavilyKey = (localStorage.getItem('jordan_tavily_key') || '').replace(/[^a-zA-Z0-9._-]/g, '');
       if (!key) {
         appendTransient('Tap "Key" above and lock in your Groq key first.', 'jordan');
         return;
@@ -642,10 +674,14 @@ Ashton's core rules & context:
       renderHistory();
 
       document.getElementById('reactor').classList.add('thinking');
-      document.getElementById('sys-status').textContent = 'CORE: PROCESSING';
+      document.getElementById('sys-status').textContent = 'SCANNING LIVE INTEL...';
 
       try {
-        const res = await callGroq(key);
+        const needsSearch = /\b(nba|nfl|mlb|wnba|cbb|cfb|parlay|prop|line|injury|injuries|tonight|slate|vs|points|rebounds|assists|pra|game|odds|schedule|stats)\b/i.test(prompt);
+        const liveContext = needsSearch ? await fetchLiveIntel(prompt, tavilyKey) : '';
+
+        document.getElementById('sys-status').textContent = 'CORE: PROCESSING';
+        const res = await callGroq(key, liveContext);
         const data = await res.json();
         if (!res.ok) {
           chatHistory.pop();
@@ -657,15 +693,13 @@ Ashton's core rules & context:
         if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
         localStorage.setItem('jordan_chat_history', JSON.stringify(chatHistory));
         renderHistory();
-
-                speakJarvis(reply);
+        speakJarvis(reply);
       } catch (err) {
         chatHistory.pop();
         appendTransient(`Network error: ${err.message}`, 'jordan');
       } finally {
         document.getElementById('reactor').classList.remove('thinking');
-        document.getElementById('sys-status').textContent = 'SYS: NOMINAL';
-      }
+        document.getElementById('sys-status').textContent = 'SYS:       }
     }
   </script>
 </body>
